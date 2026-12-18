@@ -18,7 +18,7 @@ s=(root / "index.html").read_text(encoding="utf-8").replace("['星云','Nebula']
 <script>
 const filmBox=document.querySelector('#film'),clip=filmBox.querySelector('video');
 let resumeScore;
-document.querySelector('#filmBtn').onclick=()=>{resumeScore=[...document.querySelectorAll('audio')].find(a=>!a.paused);resumeScore?.pause();filmBox.showModal();clip.play().catch(()=>{})};
+document.querySelector('#filmBtn').onclick=()=>{stopGuest();resumeScore=[...document.querySelectorAll('audio')].find(a=>!a.paused);resumeScore?.pause();filmBox.showModal();clip.play().catch(()=>{})};
 filmBox.onclose=()=>{clip.pause();resumeScore?.play().catch(()=>{})};
 filmBox.onkeydown=e=>e.stopPropagation()
 </script></body>""")

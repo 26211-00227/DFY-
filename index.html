@@ -295,6 +295,22 @@ kbd{border:1px solid #a8c9f039;border-radius:6px;font:12px var(--sans);padding:3
  .tools #musicBtn span,.tools hr{display:none}
  .tools #musicBtn{border:0;padding:0;width:34px}
 }
+#guestPlayer{z-index:6;right:var(--edge);top:calc(var(--top) + 57px);width:min(354px,92vw);background:#081628ee;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #02081955;padding:0 10px 7px}
+#guestPlayer .row{gap:4px}
+#guestPlayer strong{font-weight:500;color:var(--gold)}
+#guestPlayer button,#guestPlayer a{color:#c9dcf3;font-size:12px;padding:7px 4px;text-decoration:none}
+#guestPlayer button:hover,#guestPlayer a:hover,#guestPlayer [aria-pressed=true]{color:var(--gold)}
+#guestPlayer iframe{display:block;border:0;width:100%;border-radius:10px}
+#guestPlayer.collapsed{padding-bottom:0;width:auto}
+#guestPlayer.collapsed iframe{height:0}
+#guestPlayer.collapsed .sources{display:none}
+#guestPlayer.collapsed strong{margin-right:10px}
+#guestPlayer #guestClose{font-size:19px;line-height:1;padding-inline:8px}
+#guestError{color:#ffdfb7;font-size:12px}
+@media(max-width:770px) and (orientation:portrait),(max-width:770px) and (min-height:571px){
+ #guestPlayer{top:calc(var(--top) + 108px);right:4vw}
+ #tracks{max-width:68%}
+}
 </style>
 </head>
 <body>
@@ -355,6 +371,22 @@ kbd{border:1px solid #a8c9f039;border-radius:6px;font:12px var(--sans);padding:3
   <nav hidden id="deck" aria-label="切换场景"></nav>
 </div>
 <button id="perform" class="chrome" aria-pressed="false"></button>
+<aside id="guestPlayer" class="chrome" aria-label="在你的身边 · 盛哲" hidden>
+ <div class="row">
+  <strong>在你的身边 · 盛哲</strong>
+  <button id="guestFold" aria-expanded="true" aria-controls="guestFrame">收起</button>
+  <button id="guestClose" aria-label="停止在线音乐">×</button>
+ </div>
+ <div id="guestFrame"></div>
+ <div class="row sources">
+  <button id="netease">网易云</button>
+  <button id="spotify">Spotify</button>
+  <a id="guestLink" href="https://music.163.com/song?id=475479888" target="_blank" rel="noopener noreferrer">原站 ↗</a>
+  <button id="guestFile">选本地文件</button>
+ </div>
+ <input id="localTrack" type="file" accept="audio/*" hidden>
+ <div role="status" id="guestError"></div>
+</aside>
 <div id="playhead"></div>
 <div id="notice" role="status"></div>
 <dialog id="make">
@@ -383,6 +415,7 @@ kbd{border:1px solid #a8c9f039;border-radius:6px;font:12px var(--sans);padding:3
  <hr class="sep">
  <label class="row">画质<select id="quality"><option value="auto">自动调节</option><option value="eco">轻量</option><option value="fine">高清</option></select></label>
  <label class="row">背景音乐<select id="tracks"></select></label>
+ <p class="footnote">按 J 点播盛哲《在你的身边》。在线曲目由平台播放器控制，播放范围取决于地区和账号。</p>
  <label class="row">播放方式<select id="repeat"><option value="all">列表循环</option><option value="one">单曲循环</option></select></label>
  <label class="row">音乐音量<input type="range" id="volume" min="0" max="100" value="44"></label>
  <label class="row">镜头远近<input id="zoom" type="range" min="60" max="175" value="100"></label>
@@ -401,6 +434,7 @@ kbd{border:1px solid #a8c9f039;border-radius:6px;font:12px var(--sans);padding:3
  <div class="row"><b>穿越星门 / 剧场星爆</b><kbd>空格</kbd></div>
  <div class="row"><b>左右旋转 / 恢复视角</b><span><kbd>A D</kbd>　<kbd>0</kbd></span></div>
  <div class="row"><b>奇观连播 / 下一首</b><span><kbd>L</kbd>　<kbd>N</kbd></span></div>
+ <div class="row"><b>在你的身边 · 盛哲</b><kbd>J</kbd></div>
  <div class="row"><b>开关音乐 / 自动演出</b><span><kbd>M</kbd>　<kbd>Enter</kbd></span></div>
  <div class="row"><b>全屏 / 隐藏界面</b><span><kbd>F</kbd>　<kbd>X</kbd></span></div>
  <div class="row"><b>保存画面 / 操作指南</b><span><kbd>S</kbd>　<kbd>H</kbd></span></div>
@@ -2434,7 +2468,7 @@ function setFilm(active){
    redrawFlight();return
  }
  resetView();quitHold();nextScene=null;flashed=-10;flightPlan=null;transit=null;flightPath=filmPath(innerWidth/innerHeight);
- wasMusic=music;if(!music)musicPlay(true,true);lastUI=clock;
+ wasMusic=music;if(!music&&!guestActive())musicPlay(true,true);lastUI=clock;
  showStart=clock;showOffset=0;coast=0;redrawFlight();showLabel();
 
  showNotice('60 秒巡航 · 移动鼠标或轻触画面唤回控件',2400)
@@ -2607,19 +2641,93 @@ const songs=[$('sailScore'),$('score'),$('tide'),$('jade'),$('pulse'),$('mist')]
 const titles=['鲸渡星门','粒子剧场','月下潮汐 · 钢琴','玉弦流光 · 拨弦','星轨脉冲 · 电子','雾海长笛 · 笛声'];
 let songIndex=0,chosenSong=false;
 function selectSong(index,play=true){
+ stopGuest();
  score.pause();
  songIndex=index;score=songs[index];
  $('tracks').value=String(index);
  if(play){chosenSong=true;musicPlay(true,true)}
  else musicState(false)
 }
-function nextSong(){selectSong((songIndex+1)%songs.length)}
+function nextSong(){selectSong(guestActive()?0:(songIndex+1)%songs.length)}
 songs.forEach((audio,i)=>{
  $('tracks').add(new Option(titles[i],String(i)));
  audio.loop=false;
  audio.onended=()=>{if(score===audio&&music)nextSong()}
 });
-$('tracks').onchange=e=>selectSong(Number(e.target.value));
+// Keep online songs opt-in. A cross-origin player manages its own playback.
+const guestTitle='在你的身边 · 盛哲';
+const providers={
+ netease:['https://music.163.com/outchain/player?type=2&id=475479888&auto=1&height=66','https://music.163.com/song?id=475479888',86],
+ spotify:['https://open.spotify.com/embed/track/6XiP2fehIzxaAPzevd1eqM','https://open.spotify.com/track/6XiP2fehIzxaAPzevd1eqM',80]
+};
+const guestActive=()=>!$('guestPlayer').hidden;
+$('tracks').add(new Option(guestTitle+'（在线）','guest'));
+function stopGuest(){
+ if(!guestActive())return;
+ $('guestFrame').replaceChildren();
+ $('guestPlayer').hidden=true;
+ $('tracks').value=String(songIndex);
+ musicState(false)
+}
+function foldGuest(fold){
+ $('guestPlayer').classList.toggle('collapsed',fold);
+ $('guestFold').textContent=fold?'展开':'收起';
+ $('guestFold').setAttribute('aria-expanded',String(!fold))
+}
+function openGuest(provider='netease'){
+ closePanels();reveal();musicPlay(false);
+ $('notice').classList.remove('up');
+ chosenSong=true;
+ $('tracks').value='guest';
+ $('guestPlayer').hidden=false;
+ $('guestError').textContent='';
+ foldGuest(false);
+ const [url,link,height]=providers[provider];
+ const frame=document.createElement('iframe');
+ frame.title=guestTitle;
+ frame.allow='autoplay; encrypted-media';
+ frame.height=height;
+ frame.src=url;
+ $('guestFrame').replaceChildren(frame);
+ $('guestLink').href=link;
+ for(const id of Object.keys(providers))press(id,id===provider);
+ press('musicBtn',true);
+ $('musicBtn').dataset.tip='停止在线音乐 · M';
+ $('musicBtn').setAttribute('aria-label','停止在线音乐')
+}
+for(const id of Object.keys(providers))$(id).onclick=()=>openGuest(id);
+$('guestFold').onclick=()=>foldGuest(!$('guestPlayer').classList.contains('collapsed'));
+$('guestClose').onclick=stopGuest;
+$('guestLink').onclick=stopGuest;
+$('guestFile').onclick=()=>$('localTrack').click();
+$('localTrack').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value='';
+ const audio=new Audio();
+ const url=URL.createObjectURL(file);
+ audio.src=url;
+ audio.oncanplay=()=>{
+   audio.oncanplay=audio.onerror=null;
+   if(!guestActive()){URL.revokeObjectURL(url);return}
+   const i=titles.indexOf(guestTitle);
+   if(i<0){
+     $('tracks').add(new Option(guestTitle+'（本地）',String(songs.length)));
+     titles.push(guestTitle);songs.push(audio)
+   }else{
+     URL.revokeObjectURL(songs[i].src);songs[i].remove();songs[i]=audio
+   }
+   document.body.append(audio);
+   audio.loop=$('repeat').value==='one';
+   audio.onended=()=>{if(score===audio&&music)nextSong()};
+   selectSong(titles.indexOf(guestTitle))
+ };
+ audio.onerror=()=>{
+   URL.revokeObjectURL(url);
+   $('guestError').textContent='无法播放这个文件，请选择可播放的音频。'
+ };
+ audio.load()
+};
+$('tracks').onchange=e=>e.target.value==='guest'?openGuest():selectSong(Number(e.target.value));
 $('repeat').onchange=e=>{for(const audio of songs)audio.loop=e.target.value==='one'};
 $('nextSong').onclick=nextSong;
 function musicState(v){
@@ -2638,7 +2746,7 @@ function musicPlay(v,restart=false){
    if(selected===score&&music&&showStart===null)showNotice('♫　'+titles[songIndex],1650)
  }).catch(err=>{if(selected===score&&err.name!=='AbortError'){musicState(false);showNotice('音乐未能播放，点击右上角的音乐按钮重试')}})
 }
-$('musicBtn').onclick=()=>musicPlay(!music);
+$('musicBtn').onclick=()=>guestActive()?stopGuest():musicPlay(!music);
 $('volume').oninput=()=>{score.volume=Number($('volume').value)/100};
 let lastChime=-1;
 function chime(power,key=0){
@@ -2864,7 +2972,7 @@ function playShow(){
  if(showStart!==null){stopPlay();return}
  if(!ready)return;
  nextScene=null;original=false;$('photoView').classList.remove('visible');resetView();quitHold();
- wasMusic=music;if(!music)musicPlay(true,true);lastUI=clock;
+ wasMusic=music;if(!music&&!guestActive())musicPlay(true,true);lastUI=clock;
  showStart=clock;showOffset=0;mark(0,true);showLabel();$('hint').classList.add('off');
  showNotice('演出开始 · 移动鼠标或轻触画面唤回控件',2300)
 }
@@ -3017,6 +3125,7 @@ addEventListener('keydown',e=>{
  else if(k==='h')openPanel('guide');
  else if(k==='f')$('fullBtn').click();
  else if(k==='m')$('musicBtn').click();
+ else if(k==='j')guestActive()?stopGuest():openGuest();
  else if(k==='n')$('nextSong').click();
  else if(k==='l'&&sailing&&showStart===null)$('wonderBtn').click();
  else if(k==='s')snap=true;
