@@ -1,10 +1,10 @@
 # 粒子幻境 Ⅴ · 鲸渡星门
 
-[![日蚀之海，一头蓝色光鲸跃过星门](cover.jpg)](https://astral-whale-26211.finalgame16.chatgpt.site)
+[![日蚀之海，一头蓝色光鲸跃过星门](cover.jpg)](https://26211-00227.github.io/particle-illusion/)
 
-**[原在线版](https://astral-whale-26211.finalgame16.chatgpt.site)　·　[观看原版 60 秒巡航](https://astral-whale-26211.finalgame16.chatgpt.site/cruise.mp4)　·　[原画视频还原说明](video/README.md)**
+**[在线体验 V5.1](https://26211-00227.github.io/particle-illusion/)　·　[观看原版 60 秒巡航](https://26211-00227.github.io/particle-illusion/cruise.mp4)　·　[原画视频还原说明](video/README.md)**
 
-下载并解压仓库，在浏览器打开根目录的 `index.html` 即可体验 V5。上方在线链接仅限站点所有者访问。
+点击封面即可在线体验。也可以下载并解压仓库，在浏览器打开根目录的 `index.html` 离线游玩。
 
 进入「鲸群远航」后，破海、鲸龙、爱心、裂缝、聚星、星爆和黑洞会自动循环。底部可以直接点选任意奇观。按 L 或点击顶部「奇观连播」开关轮播。画航线和跟拍时，轮播会等待操作结束。系统开启减少动态效果时，连播默认关闭。
 

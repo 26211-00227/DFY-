@@ -15,12 +15,17 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      page_hash: ${{ steps.digest.outputs.page_hash }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - name: Assemble interactive page and verify cruise video
         run: python3 build.py
+      - name: Record the built page checksum
+        id: digest
+        run: sha256sum build/index.html | awk '{print "page_hash=" $1}' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build
@@ -38,3 +43,18 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify the live homepage and video
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+          PAGE_HASH: ${{ needs.build.outputs.page_hash }}
+        run: |
+          for attempt in {1..10}; do
+            if curl -fsSL --max-time 25 "${SITE%/}/?v=$GITHUB_SHA" -o live.html &&
+               echo "$PAGE_HASH  live.html" | sha256sum --check &&
+               curl -fsSL --max-time 20 --range 0-31 "${SITE%/}/cruise.mp4" -o clip.bin &&
+               grep -aq ftyp clip.bin; then
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
